@@ -1,5 +1,7 @@
 # TaskbarMeter
 
+[简体中文](README.md) | [English](README.en.md)
+
 **一个常驻 Windows 任务栏的轻量实时监控小挂件。**
 
 在任务栏托盘左侧显示一枚半透明胶囊：CPU 温度、内存占用、CPU 功率、实时网速（↑/↓）和磁盘读写（R/W），用绿 / 黄 / 红区分正常、注意、异常。
