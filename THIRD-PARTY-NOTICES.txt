@@ -1,0 +1,57 @@
+TaskbarMeter — 第三方组件声明
+================================
+
+TaskbarMeter 的自有源码以 MIT License 发布（见根目录 LICENSE）。
+构建时会把下列第三方程序集作为资源内嵌进 TaskbarMeter.exe；这些组件不适用 MIT，
+仍分别受其原始许可约束。完整许可文本位于 licenses/。
+
+1. LibreHardwareMonitorLib 0.9.6
+   - 文件：vendor/LibreHardwareMonitorLib.dll
+   - 用途：读取 CPU 温度 / 功率等硬件传感器
+   - 许可：Mozilla Public License 2.0（MPL-2.0），见 licenses/MPL-2.0.txt
+   - 上游：https://github.com/LibreHardwareMonitor/LibreHardwareMonitor
+   - 源码：https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/tree/v0.9.6
+   - 本项目未修改其源码，仅原样引用 NuGet 包中的程序集；MPL-2.0 要求的源码获取方式即上述上游地址。
+
+2. DiskInfoToolkit 1.1.2
+   - 文件：vendor/DiskInfoToolkit.dll
+   - 用途：LibreHardwareMonitorLib 的可选依赖（本项目未启用存储设备模块）
+   - 许可：Mozilla Public License 2.0（MPL-2.0），见 licenses/MPL-2.0.txt
+   - 上游：https://github.com/Blacktempel/DiskInfoToolkit
+   - 源码：https://github.com/Blacktempel/DiskInfoToolkit
+
+3. RAMSPDToolkit-NDD 1.4.2
+   - 文件：vendor/RAMSPDToolkit-NDD.dll
+   - 用途：LibreHardwareMonitorLib 的可选依赖（本项目未启用内存模块 SPD）
+   - 许可：Mozilla Public License 2.0（MPL-2.0），见 licenses/MPL-2.0.txt
+   - 上游：https://github.com/Blacktempel/RAMSPDToolkit
+   - 源码：https://github.com/Blacktempel/RAMSPDToolkit
+
+4. HidSharp 2.6.4
+   - 文件：vendor/HidSharp.dll
+   - 用途：LibreHardwareMonitorLib 的依赖（USB / HID 设备枚举）
+   - 许可：Apache License 2.0，许可文本见 licenses/HidSharp-LICENSE.txt
+   - 上游：https://github.com/IntergatedCircuits/HidSharp / https://software.seekye.com/hidsharp
+   - Copyright 2010-2025 James F. Bellinger
+
+5. System.Buffers / System.Memory / System.Numerics.Vectors /
+   System.Runtime.CompilerServices.Unsafe
+   - 文件：vendor/System.Buffers.dll、vendor/System.Memory.dll、
+           vendor/System.Numerics.Vectors.dll、
+           vendor/System.Runtime.CompilerServices.Unsafe.dll
+   - 用途：LibreHardwareMonitorLib 的 .NET Framework 兼容依赖
+   - 许可：MIT License（.NET Foundation and Contributors）
+   - 上游：https://github.com/dotnet/runtime
+   - 源码：各程序集对应 NuGet 包（System.Buffers 4.5.1 / System.Memory 4.5.5 /
+           System.Numerics.Vectors 4.5.0 / System.Runtime.CompilerServices.Unsafe 6.0.0）
+
+6. PawnIO（本项目不分发）
+   - 用途：提供签名的内核驱动，使 LibreHardwareMonitorLib 能通过 PawnIO 访问 MSR
+   - 许可与源码：https://pawnio.eu/ 、https://github.com/namazso/PawnIO
+   - 本项目不安装、不修改、不捆绑、不重新分发 PawnIO；仅在运行时检测并读取其提供的数据。
+
+7. 天气数据：wttr.in（仅当配置启用 weather 时访问，不内嵌数据）
+   - 上游：https://github.com/chubin/wttr.in
+
+说明：vendor/ 下 DLL 均为上游 NuGet 包原样副本，未修改。运行本项目还需要 Windows 自带的
+.NET Framework 4.x 运行时（系统组件，未在本仓库中分发）。

@@ -1,0 +1,18 @@
+# build output
+/dist/
+/release/
+*.exe
+*.dll
+!vendor/*.dll
+
+# IDE / user files
+.vs/
+*.user
+*.suo
+*.cache
+
+# local scratch / private notes
+deliveries/
+artifacts/
+tmp/
+*.log
