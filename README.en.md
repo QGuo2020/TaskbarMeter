@@ -29,7 +29,7 @@ Real taskbar captures:
 - **Single exe, ~2.8 MB**: runtime dependencies are embedded; no .NET install and no extra `lib` folder required.
 - **Actually in the taskbar**: borderless, topmost, per-pixel-alpha capsule that scans for free space left of the tray so it does not cover tray icons, weather or the clock.
 - **Five metrics at a glance**: CPU temperature, CPU package power, memory usage, network up/down and disk read/write.
-- **Threshold colors**: green = normal, yellow = warning, red = critical.
+- **Threshold colors**: green = normal, yellow = warning, red = critical. **CPU power now defaults to percentages of a CPU-specific reference power ceiling** (50% yellow, 85% red) instead of one hard-coded 35 W / 55 W pair for every machine. Fixed-watt mode and a manual ceiling override are still available.
 - **Lives on every virtual desktop**: the widget is pinned to all desktops (`IVirtualDesktopPinnedApps.PinView`, the same mechanism as Task View's "Show this window on all desktops"), so `Win+Ctrl+←/→` no longer makes it vanish. Tested on Windows 10 and Windows 11.
 - **Hard to accidentally hide**: normal maximized windows, focus loss, moving the mouse away, IME switch overlays and tooltips do not hide the widget. Only a genuine full-monitor foreground app temporarily hides it, and it returns when you leave full screen.
 - **Lightweight and stable**: samples every 1.5 s; hardware sensors initialize in the background; widths are reserved per magnitude so numbers do not clip or jitter.
@@ -101,8 +101,12 @@ TempWarn=75
 TempBad=88
 MemWarn=75
 MemBad=90
+PowerMode=auto       ; auto = percentage of CPU reference ceiling; watt = fixed watt thresholds
+PowerWarnPct=50      ; auto: turn yellow at 50% of the ceiling
+PowerBadPct=85       ; auto: turn red at 85% of the ceiling
+PowerLimitW=0        ; optional manual reference ceiling in watts; 0 = model estimate + observed-peak learning
 PowerWarn=35
-PowerBad=55
+PowerBad=55          ; fixed-watt thresholds: used in watt mode, or as fallback when auto cannot identify the CPU
 CpuWarn=70
 CpuBad=90
 
@@ -126,6 +130,57 @@ ScanIntervalMs=8000  ; how often to rescan for free taskbar space
 ```
 
 Optional weather chip: `Chips=temp,mem,power,net,disk,weather`. Data comes from <https://wttr.in> (IP geolocation, no API key). The default configuration makes **no network requests** except optional weather. There is no telemetry or auto-update component.
+
+### CPU power colors: percentage of a power ceiling by default
+
+Older builds used fixed `35 W` yellow / `55 W` red thresholds. That is too eager for a 125 W desktop or a 280 W server, yet a 15 W ultrabook may never turn yellow. **Starting with v2.1.0, CPU power is colored relative to a package-power reference ceiling by default**:
+
+| State | Condition (`auto`) | Default color |
+| --- | --- | --- |
+| Normal | < ceiling × `PowerWarnPct` (50%) | Green |
+| Warning | ≥ 50% and < 85% of the ceiling | Yellow |
+| Critical | ≥ `PowerBadPct` (85%) | Red |
+
+The reference ceiling is chosen in this order:
+
+1. `PowerLimitW > 0`: use this manual watt value; no model guess and no learning.
+2. `PowerMode=auto` (default) and the CPU model matches a built-in family rule: start from that family's reference package ceiling, then raise it during this run whenever a higher real package power is observed (rounded up to the next 5 W, never lowered). For example, if a CPU is estimated at 115 W but the firmware actually allows 125 W, the ceiling moves to 125 W so the vendor's own boost is not flagged as excessive.
+3. Unknown CPU with no `PowerLimitW`: fall back to the legacy fixed `PowerWarn` / `PowerBad` values. No divide-by-zero or bogus percentage.
+
+The table covers common AMD / Intel mobile, desktop, workstation and server families. These are **approximate starting points, not exact PL1 / PL2 register readings**:
+
+| CPU class (examples) | Starting ceiling | Default yellow | Default red |
+| --- | ---: | ---: | ---: |
+| AMD Ryzen 7 4800H (H-series mobile) | 54 W | 27 W | 45.9 W |
+| AMD Ryzen HS / HX mobile | 45 W / 65 W | 22.5 W / 32.5 W | 38.25 W / 55.25 W |
+| AMD Ryzen 7000 / 9000 desktop | 170 W | 85 W | 144.5 W |
+| Other common AMD Ryzen desktop | 142 W | 71 W | 120.7 W |
+| AMD EPYC 9000 / 7000 | 360 W / 240 W | 180 W / 120 W | 306 W / 204 W |
+| Intel Core Ultra 7 155H (H-series mobile) | 115 W | 57.5 W | 97.75 W |
+| Intel Core HX / P / U·V mobile | 157 W / 64 W / 38–55 W | 50% | 85% |
+| Intel 12th-gen i7-12700K / 13th–14th-gen i7 & i9 K | 190 W / 253 W | 95 W / 126.5 W | 161.5 W / 215.05 W |
+| Intel 13th–14th-gen i5 K / 12th-gen i5 K | 181 W / 150 W | 90.5 W / 75 W | 153.85 W / 127.5 W |
+| Intel Xeon (generic reference) | 240 W | 120 W | 204 W |
+
+Other rules include AMD Threadripper 280 W; Intel Core Ultra HX 160 W and desktop 250 W; Ryzen G desktop APUs 88 W; Athlon Silver/Gold and Pentium/Celeron 35 W. The matching code lives in `src/CpuPower.cs`; adding a family is one pattern/rule. If a reference is below the real firmware limit, observed-peak learning lifts it automatically.
+
+Override examples:
+
+```ini
+[Thresholds]
+; Example 1: this server has a known 280 W package limit; yellow at 60%, red at 90%
+PowerMode=auto
+PowerLimitW=280
+PowerWarnPct=60
+PowerBadPct=90
+
+; Example 2: keep the old absolute thresholds
+; PowerMode=watt
+; PowerWarn=35
+; PowerBad=55
+```
+
+Right-click the widget → **Reload config** after editing. In `auto` mode the power tooltip also shows the percentage and reference ceiling, e.g. `43.5 W（81% · reference ceiling 54 W）`. If a rare CPU is not recognized, set `PowerLimitW` manually or stay on `PowerMode=watt`.
 
 ## Data sources
 

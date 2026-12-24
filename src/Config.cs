@@ -34,6 +34,14 @@ namespace TaskbarMeter
         public float MemBad = 90f;
         public float PowerWarn = 35f;
         public float PowerBad = 55f;
+        /// <summary>CPU 功率变色方式：auto = 按参考功耗上限百分比（无法识别时回退固定瓦数）；watt = 固定瓦数。</summary>
+        public string PowerMode = "auto";
+        /// <summary>auto 模式：达到参考功耗上限的该百分比变黄。</summary>
+        public float PowerWarnPct = 50f;
+        /// <summary>auto 模式：达到参考功耗上限的该百分比变红。</summary>
+        public float PowerBadPct = 85f;
+        /// <summary>0 = 按 CPU 型号自动估算并用实测峰值学习；&gt;0 = 手动指定 Package 参考功耗上限（瓦）。</summary>
+        public float PowerLimitW = 0f;
         public float CpuWarn = 70f;
         public float CpuBad = 90f;
 
@@ -109,6 +117,15 @@ namespace TaskbarMeter
                 c.MemBad = GetFloat(ini, "Thresholds", "MemBad", c.MemBad);
                 c.PowerWarn = GetFloat(ini, "Thresholds", "PowerWarn", c.PowerWarn);
                 c.PowerBad = GetFloat(ini, "Thresholds", "PowerBad", c.PowerBad);
+                string powerMode = Get(ini, "Thresholds", "PowerMode");
+                if (!string.IsNullOrEmpty(powerMode))
+                {
+                    powerMode = powerMode.Trim().ToLowerInvariant();
+                    c.PowerMode = powerMode == "watt" || powerMode == "w" || powerMode == "fixed" ? "watt" : "auto";
+                }
+                c.PowerWarnPct = GetFloat(ini, "Thresholds", "PowerWarnPct", c.PowerWarnPct);
+                c.PowerBadPct = GetFloat(ini, "Thresholds", "PowerBadPct", c.PowerBadPct);
+                c.PowerLimitW = GetFloat(ini, "Thresholds", "PowerLimitW", c.PowerLimitW);
                 c.CpuWarn = GetFloat(ini, "Thresholds", "CpuWarn", c.CpuWarn);
                 c.CpuBad = GetFloat(ini, "Thresholds", "CpuBad", c.CpuBad);
 
@@ -122,6 +139,10 @@ namespace TaskbarMeter
             if (c.TempBad <= c.TempWarn) c.TempBad = c.TempWarn + 5f;
             if (c.MemBad <= c.MemWarn) c.MemBad = c.MemWarn + 5f;
             if (c.PowerBad <= c.PowerWarn) c.PowerBad = c.PowerWarn + 5f;
+            if (c.PowerLimitW < 0f || c.PowerLimitW > 1000f) c.PowerLimitW = 0f;
+            c.PowerWarnPct = Math.Max(1f, Math.Min(200f, c.PowerWarnPct));
+            c.PowerBadPct = Math.Max(2f, Math.Min(250f, c.PowerBadPct));
+            if (c.PowerBadPct <= c.PowerWarnPct) c.PowerBadPct = c.PowerWarnPct + 5f;
             if (c.CpuBad <= c.CpuWarn) c.CpuBad = c.CpuWarn + 5f;
             return c;
         }
@@ -232,6 +253,16 @@ namespace TaskbarMeter
             "TempBad=88\r\n" +
             "MemWarn=75\r\n" +
             "MemBad=90\r\n" +
+            "; CPU 功率默认按“参考功耗上限”的百分比变色，台式机/服务器/不同 TDP 的笔记本都适用\r\n" +
+            "; PowerMode=auto：按 CPU 参考上限百分比（未识别型号时自动回退到下面的固定瓦数）\r\n" +
+            "; PowerMode=watt：始终使用下面的固定瓦数阈值\r\n" +
+            "PowerMode=auto\r\n" +
+            "; auto 模式：达到参考上限的 50% 变黄、85% 变红（按需修改百分比）\r\n" +
+            "PowerWarnPct=50\r\n" +
+            "PowerBadPct=85\r\n" +
+            "; 可选：手动指定 Package 功率参考上限（瓦），例如 65、125、280；0 = 自动\r\n" +
+            "PowerLimitW=0\r\n" +
+            "; 固定瓦数阈值：PowerMode=watt 或 auto 模式未识别 CPU 型号时使用\r\n" +
             "PowerWarn=35\r\n" +
             "PowerBad=55\r\n" +
             "CpuWarn=70\r\n" +

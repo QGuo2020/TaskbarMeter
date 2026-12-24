@@ -56,6 +56,7 @@ namespace TaskbarMeter
         private readonly Sampler _sampler = new Sampler();
         private readonly Weather _weather = new Weather();
         private readonly Sample _sample = new Sample();
+        private readonly PowerScale _powerScale;
 
         private readonly List<ChipSpec> _chips = new List<ChipSpec>();
         private readonly Dictionary<MetricKind, Level> _levels = new Dictionary<MetricKind, Level>();
@@ -111,6 +112,8 @@ namespace TaskbarMeter
         public WidgetForm(Config cfg)
         {
             _cfg = cfg;
+            _powerScale = new PowerScale(cfg);
+            _powerScale.LogConfiguration();
             _sampler.Initialize();
             if (cfg.ShowWeather) _weather.Start();
 
@@ -1147,6 +1150,7 @@ namespace TaskbarMeter
         private void OnSampleTick(object sender, EventArgs e)
         {
             _sampler.Sample(_sample);
+            if (_sample.HasPower) _powerScale.Observe(_sample.PowerW);
             UpdateLevels();
 
             // 可用指标集合变化时（驱动就绪 / 天气到达 / 网卡计数首次有效）重排布局
@@ -1239,7 +1243,7 @@ namespace TaskbarMeter
                 : Level.Unknown;
 
             _levels[MetricKind.Power] = _sample.HasPower
-                ? Levels.Next(_sample.PowerW, _cfg.PowerWarn, _cfg.PowerBad, _cfg.HysteresisPower,
+                ? Levels.Next(_sample.PowerW, _powerScale.WarnW, _powerScale.BadW, _cfg.HysteresisPower,
                     GetLevel(MetricKind.Power), false)
                 : Level.Unknown;
 
@@ -1333,6 +1337,9 @@ namespace TaskbarMeter
             sb.Append("\r\n");
 
             sb.Append("CPU 功率    ").Append(_sample.HasPower ? _sample.PowerW.ToString("0.0") + " W" : "--");
+            if (_sample.HasPower && _powerScale.UsePercent)
+                sb.Append("（").Append(_powerScale.PercentOf(_sample.PowerW).ToString("0"))
+                  .Append("% · 参考上限 ").Append(_powerScale.LimitW.ToString("0.#")).Append(" W）");
             if (_sample.HasCoresPower)
                 sb.Append("（核心 ").Append(_sample.CoresPowerW.ToString("0.0")).Append(" W）");
             sb.Append("\r\n");
@@ -1462,6 +1469,10 @@ namespace TaskbarMeter
             _cfg.MemBad = fresh.MemBad;
             _cfg.PowerWarn = fresh.PowerWarn;
             _cfg.PowerBad = fresh.PowerBad;
+            _cfg.PowerMode = fresh.PowerMode;
+            _cfg.PowerWarnPct = fresh.PowerWarnPct;
+            _cfg.PowerBadPct = fresh.PowerBadPct;
+            _cfg.PowerLimitW = fresh.PowerLimitW;
             _cfg.CpuWarn = fresh.CpuWarn;
             _cfg.CpuBad = fresh.CpuBad;
             _cfg.FontScale = fresh.FontScale;
@@ -1477,6 +1488,7 @@ namespace TaskbarMeter
             _lastScan = DateTime.MinValue;
             _posX = -1;
             _lastKey = "";
+            _powerScale.LogConfiguration();
             RebuildLayout();
             UpdateDock();
         }
