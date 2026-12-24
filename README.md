@@ -2,9 +2,11 @@
 
 [简体中文](README.md) | [English](README.en.md)
 
-**一个常驻 Windows 任务栏的轻量实时监控小挂件。**
+**一个仅支持 Windows 的轻量实时监控小挂件，常驻在任务栏。**
 
 在任务栏托盘左侧显示一枚半透明胶囊：CPU 温度、内存占用、CPU 功率、实时网速（↑/↓）和磁盘读写（R/W），用绿 / 黄 / 红区分正常、注意、异常。
+
+> **平台说明：仅支持 Windows。** 当前只提供 Windows 10 / 11 版本。**没有 Linux 或 macOS 版本，也没有为这两个平台做任何适配、移植或兼容性工作**；程序依赖 WinForms、Win32 任务栏/窗口 API 和 Windows 虚拟桌面接口，无法在 Linux / macOS 上运行。
 
 ![TaskbarMeter](docs/images/banner.png)
 
@@ -233,7 +235,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 -Package   # 发布打包�
 
 ## 兼容性与已知限制
 
-- **系统**：Windows 10（19045）/ Windows 11 均已实机验证；面向底部主任务栏，竖排任务栏会退化为贴底显示。
+- **系统：仅支持 Windows 10 / 11（均已实机验证）。没有 Linux 或 macOS 版本，也没有做这两个平台的适配或移植。** 面向底部主任务栏，竖排任务栏会退化为贴底显示。
 - **虚拟桌面常驻**：使用外壳的 `IVirtualDesktopPinnedApps.PinView`（与 Task View「在所有桌面上显示此窗口」同一机制）。若系统版本不支持固定，会按版本探测内部桌面接口尝试跟随；所有调用均有容错，失败只写 `--diag` 日志，不崩溃。
 - **全屏判定**：只在真正覆盖整个显示器的全屏应用前台时隐藏。若某个特殊应用以非标准方式全屏但未覆盖整个显示器，会按「常驻」策略保持可见；可设 `HideOnFullscreen=0` 完全关闭隐藏。
 - **计划任务**：个别受管控 / RDP 环境的 Task Scheduler 会拒绝交互式按需启动（`0x800710E0`），此时桌面开关会自动回退 UAC 提权启动；注销重登后的自启需按实际环境验证。

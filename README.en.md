@@ -1,8 +1,10 @@
 # TaskbarMeter
 
-**A tiny, always-on system monitor that lives right in your Windows taskbar.**
+**A tiny, always-on system monitor that lives right in your Windows taskbar. Windows only.**
 
 A translucent pill docked to the left of the system tray shows live **CPU temperature, RAM usage, CPU package power, network throughput (↑/↓) and disk I/O (R/W)**. Values turn green / yellow / red for normal / warning / critical.
+
+> **Platform support: Windows only.** Only Windows 10 / 11 builds are provided. **There is no Linux or macOS version, and no work has been done to port or adapt it to those platforms.** The app depends on WinForms, Win32 taskbar/window APIs and Windows shell virtual-desktop interfaces, so it will not run on Linux or macOS.
 
 ![TaskbarMeter](docs/images/banner.png)
 
@@ -221,7 +223,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 -Package   # release: relea
 
 ## Compatibility and limitations
 
-- Tested on Windows 10 (19045) and Windows 11. Targets the primary bottom taskbar; a vertical taskbar falls back to bottom-docked placement.
+- **Operating system: Windows only.** Tested on Windows 10 (19045) and Windows 11. There is no Linux or macOS version, and neither platform has been adapted or ported. Targets the primary bottom taskbar; a vertical taskbar falls back to bottom-docked placement.
 - Virtual-desktop persistence relies on shell COM interfaces. `PinView` is the primary mechanism; if unavailable, a version-aware fallback tries to move the window to the current desktop. All calls are guarded and never crash the app; failures only appear in `--diag`.
 - Fullscreen detection hides only when a real foreground/topmost window covers the whole monitor that owns the taskbar. Special borderless apps that do not cover the monitor stay visible by design; set `HideOnFullscreen=0` to disable hiding completely.
 - On some managed/RDP machines Task Scheduler rejects on-demand interactive tasks (`0x800710E0`); the toggle then falls back to UAC elevation. Logon autostart depends on the machine's task-scheduler policy.
